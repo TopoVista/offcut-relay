@@ -17,7 +17,7 @@
       <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M2 4h20v8H2zm0 10h11v8H2zm13 0h19v8H15zM2 24h25v8H2z"/><path fill="#bc492c" d="M24 4h10v8H24zm5 20h5v8h-5z"/></svg>
       <span>Offcut Relay</span>
     </a>
-    <span class="project-state">Private prototype <span aria-hidden="true">/</span> <b id="data-state">Sample data</b></span>
+    <span class="project-state">AI-authored prototype <span aria-hidden="true">/</span> <b id="data-state">Sample data</b></span>
   </div>
 </header>
 <main class="wrap">
@@ -73,6 +73,12 @@
       </ul>
       <div id="boards"></div>
     </section>
+    <section id="reference" class="inputs" aria-labelledby="reference-title" hidden>
+      <h3 id="reference-title">Hosted reference check</h3>
+      <p>Compare the browser’s standard campus example with the same synthetic fixture served by the hosted API. No uploaded data is sent.</p>
+      <button id="check-reference" type="button" class="secondary">Check hosted plan</button>
+      <p id="reference-status" role="status" aria-live="polite"></p>
+    </section>
     <details id="inputs" class="inputs"><summary>Material &amp; jobs</summary><div id="input-content"></div></details>
     <details class="inputs custom" id="custom-scenario">
       <summary>Custom scenario</summary>
@@ -85,6 +91,6 @@
     </details>
   </section>
 </main>
-<footer class="wrap footer"><p>Offcut Relay · AI-authored private prototype</p><p>Built-in examples are synthetic. Length comparisons are not environmental estimates.</p></footer>
+<footer class="wrap footer"><p>Offcut Relay · AI-authored prototype</p><p>Built-in examples are synthetic. Length comparisons are not environmental estimates.</p></footer>
 </body>
 </html>

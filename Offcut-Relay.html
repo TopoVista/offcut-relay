@@ -744,6 +744,33 @@ $('download-scenario').addEventListener('click', () => {
 
 selectScenario(DEFAULT_SCENARIO.id);
 
+if (document.documentElement.hasAttribute('data-web-build')) {
+  $('reference').hidden = false;
+  const check = $('check-reference'), message = $('reference-status');
+  check.addEventListener('click', async () => {
+    check.disabled = true;
+    message.textContent = 'Checking the hosted demo. A cold start may take a moment.';
+    try {
+      const response = await fetch('/reference-api/api/demo/campus-repair', { signal: AbortSignal.timeout(75000), credentials: 'omit', cache: 'no-store' });
+      if (!response.ok) throw new Error('The reference service returned an error.');
+      const remote = await response.json();
+      const reference = planScenario(DEFAULT_SCENARIO);
+      if (remote.schemaVersion !== 1 || remote.scenario?.id !== reference.scenario.id ||
+          remote.baseline?.newBoards !== reference.baseline.newBoards ||
+          remote.optimized?.newBoards !== reference.optimized.newBoards ||
+          remote.savings?.newStockMm !== reference.savings.newStockMm) {
+        message.textContent = 'The hosted reference does not match this browser build.';
+      } else {
+        message.textContent = `Hosted and local reference match: ${remote.baseline.newBoards} → ${remote.optimized.newBoards} new boards; ${mm(remote.savings.newStockMm)} less new stock in the synthetic example.`;
+      }
+    } catch {
+      message.textContent = 'Hosted reference unavailable right now. Local planning still works; you can retry the check.';
+    } finally {
+      check.disabled = false;
+    }
+  });
+}
+
 </script>
 </head>
 <body>
@@ -754,7 +781,7 @@ selectScenario(DEFAULT_SCENARIO.id);
       <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M2 4h20v8H2zm0 10h11v8H2zm13 0h19v8H15zM2 24h25v8H2z"/><path fill="#bc492c" d="M24 4h10v8H24zm5 20h5v8h-5z"/></svg>
       <span>Offcut Relay</span>
     </a>
-    <span class="project-state">Private prototype <span aria-hidden="true">/</span> <b id="data-state">Sample data</b></span>
+    <span class="project-state">AI-authored prototype <span aria-hidden="true">/</span> <b id="data-state">Sample data</b></span>
   </div>
 </header>
 <main class="wrap">
@@ -810,6 +837,12 @@ selectScenario(DEFAULT_SCENARIO.id);
       </ul>
       <div id="boards"></div>
     </section>
+    <section id="reference" class="inputs" aria-labelledby="reference-title" hidden>
+      <h3 id="reference-title">Hosted reference check</h3>
+      <p>Compare the browser’s standard campus example with the same synthetic fixture served by the hosted API. No uploaded data is sent.</p>
+      <button id="check-reference" type="button" class="secondary">Check hosted plan</button>
+      <p id="reference-status" role="status" aria-live="polite"></p>
+    </section>
     <details id="inputs" class="inputs"><summary>Material &amp; jobs</summary><div id="input-content"></div></details>
     <details class="inputs custom" id="custom-scenario">
       <summary>Custom scenario</summary>
@@ -822,6 +855,6 @@ selectScenario(DEFAULT_SCENARIO.id);
     </details>
   </section>
 </main>
-<footer class="wrap footer"><p>Offcut Relay · AI-authored private prototype</p><p>Built-in examples are synthetic. Length comparisons are not environmental estimates.</p></footer>
+<footer class="wrap footer"><p>Offcut Relay · AI-authored prototype</p><p>Built-in examples are synthetic. Length comparisons are not environmental estimates.</p></footer>
 </body>
 </html>

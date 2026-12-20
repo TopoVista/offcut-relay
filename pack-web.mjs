@@ -1,0 +1,11 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+const root = new URL('./', import.meta.url);
+const result = spawnSync(process.execPath, [new URL('pack-offline.mjs', root).pathname], { cwd: root, stdio: 'inherit' });
+if (result.status !== 0) process.exit(result.status || 1);
+const html = await readFile(new URL('Offcut-Relay.html', root), 'utf8');
+const web = html.replace('<html lang="en">', '<html lang="en" data-web-build>');
+if (web === html) throw Error('Missing document marker for web build.');
+await mkdir(new URL('dist/', root), { recursive: true });
+await writeFile(new URL('dist/index.html', root), web);
+await writeFile(new URL('dist/Offcut-Relay.html', root), html);

@@ -227,3 +227,30 @@ $('download-scenario').addEventListener('click', () => {
 });
 
 selectScenario(DEFAULT_SCENARIO.id);
+
+if (document.documentElement.hasAttribute('data-web-build')) {
+  $('reference').hidden = false;
+  const check = $('check-reference'), message = $('reference-status');
+  check.addEventListener('click', async () => {
+    check.disabled = true;
+    message.textContent = 'Checking the hosted demo. A cold start may take a moment.';
+    try {
+      const response = await fetch('/reference-api/api/demo/campus-repair', { signal: AbortSignal.timeout(75000), credentials: 'omit', cache: 'no-store' });
+      if (!response.ok) throw new Error('The reference service returned an error.');
+      const remote = await response.json();
+      const reference = planScenario(DEFAULT_SCENARIO);
+      if (remote.schemaVersion !== 1 || remote.scenario?.id !== reference.scenario.id ||
+          remote.baseline?.newBoards !== reference.baseline.newBoards ||
+          remote.optimized?.newBoards !== reference.optimized.newBoards ||
+          remote.savings?.newStockMm !== reference.savings.newStockMm) {
+        message.textContent = 'The hosted reference does not match this browser build.';
+      } else {
+        message.textContent = `Hosted and local reference match: ${remote.baseline.newBoards} → ${remote.optimized.newBoards} new boards; ${mm(remote.savings.newStockMm)} less new stock in the synthetic example.`;
+      }
+    } catch {
+      message.textContent = 'Hosted reference unavailable right now. Local planning still works; you can retry the check.';
+    } finally {
+      check.disabled = false;
+    }
+  });
+}

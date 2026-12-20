@@ -1,0 +1,13 @@
+{
+  "name": "offcut-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test engine.test.mjs server.test.mjs"
+  }
+}

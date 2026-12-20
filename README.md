@@ -1,6 +1,6 @@
 # Offcut Relay
 
-Offcut Relay is a private prototype for campus makerspaces. It compares two ways to allocate requested cut lengths to boards of the matching material and profile: try compatible offcuts first, or use only the listed new stock. The comparison lets a shop check reuse opportunities before opening another board. Both plans must be read alongside any parts they leave unplaced.
+Offcut Relay is an AI-authored prototype for campus makerspaces. It compares two ways to allocate requested cut lengths to boards of the matching material and profile: try compatible offcuts first, or use only the listed new stock. The comparison lets a shop check reuse opportunities before opening another board. Both plans must be read alongside any parts they leave unplaced.
 
 This version uses **synthetic materials and jobs**. No shop participated, no stock was recovered, and results from the example are not measured environmental or financial savings. It is not a fabrication toolpath or a substitute for inspection, dimension checks, or shop approval.
 
@@ -50,4 +50,11 @@ The planner models one dimension in whole millimeters, not sheet nesting. It cha
 
 Verify offcuts in a supervised shop pilot. For equivalent jobs and material constraints, log new boards physically opened, prior offcuts actually used, and parts left unplaced or reworked. Do not treat unused space on the demo screen as reclaimed material. The prototype is intended to support that measurement, not claim it has been performed.
 
-See [contributions and provenance](CONTRIBUTIONS.md), the [recording plan](DEMO-SCRIPT.md), and the [private submission checklist](SUBMISSION-CHECKLIST.md). This is not a public release, eligibility determination, or submitted entry.
+See [contributions and provenance](CONTRIBUTIONS.md), the [recording plan](DEMO-SCRIPT.md), and the [private submission checklist](SUBMISSION-CHECKLIST.md). The public demo is independent of the contest. It does not confirm eligibility or indicate that a competition entry was submitted.
+
+
+## Hosted reference and local data
+
+The Vercel site runs the planner in your browser. Its optional **Check hosted plan** sends a GET request through a same-origin proxy to a single read-only, synthetic fixture on the Render API. It never sends an imported scenario, user-entered values or credentials. The standalone HTML omits the remote check and works offline. No accounts, model calls, persistence or databases are needed.
+
+API routes: `GET /healthz`, `GET /api/demo`, and `GET /api/demo/campus-repair`. Run both engine and API tests with `npm test`.
