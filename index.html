@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Plan which makerspace offcuts can cover a dimensioned job before opening new stock.">
+<title>Offcut Relay · Material Planner</title>
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#planner">Skip to planner</a>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="./" aria-label="Offcut Relay home">
+      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M2 4h20v8H2zm0 10h11v8H2zm13 0h19v8H15zM2 24h25v8H2z"/><path fill="#bc492c" d="M24 4h10v8H24zm5 20h5v8h-5z"/></svg>
+      <span>Offcut Relay</span>
+    </a>
+    <span class="project-state">Private prototype <span aria-hidden="true">/</span> <b id="data-state">Sample data</b></span>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="page-title">
+    <div class="intro-copy">
+      <h1 id="page-title">Use what<br>you have<span>.</span></h1>
+      <p>Match spare material to jobs by length and material. See what reuse covers, where new stock is needed, and what still doesn’t fit.</p>
+    </div>
+    <div class="diagram" aria-hidden="true">
+      <svg viewBox="0 0 430 210" fill="none" preserveAspectRatio="xMidYMid meet">
+        <defs><pattern id="ruler" width="30" height="10" patternUnits="userSpaceOnUse"><path d="M.5 0V10m10-4v4m10-4v4" stroke="#90a39a"/></pattern><pattern id="grain" width="12" height="12" patternUnits="userSpaceOnUse"><path d="m0 12 12-12" stroke="#506b5c" stroke-width="1" opacity=".4"/></pattern></defs>
+        <path d="M33 46h364v126H33z" stroke="#90a39a" opacity=".35"/>
+        <path d="M50 68h330v10H50z" fill="url(#ruler)"/>
+        <path d="M50 85h330v39H50z" fill="url(#grain)" stroke="#90a39a"/>
+        <path d="M50 85h112v39H50zM182 85h88v39h-88z" fill="#bfd6a8" stroke="#e1edda"/>
+        <path d="M287 85h93v39h-93z" fill="#edac8b" stroke="#f2c2a6"/>
+        <path d="M50 138v19m330-19v19M50 148h330m-323-4-7 4 7 4m316-8 7 4-7 4" stroke="#aebeb3"/>
+        <path d="M170 82v46m108-46v46" stroke="#d6ded7" stroke-dasharray="2 3"/>
+        <text x="50" y="60" fill="#cad8ce">ON HAND</text>
+        <text x="50" y="190" fill="#cad8ce">FIT BY LENGTH</text>
+        <text x="380" y="190" fill="#cad8ce" text-anchor="end">SCHEMATIC</text>
+      </svg>
+    </div>
+  </section>
+  <section class="workspace" id="planner" aria-label="Material planner" tabindex="-1">
+    <div class="section-head"><h2>Material planner</h2><a href="#inputs">View inventory and jobs</a></div>
+    <form id="controls" class="controls" novalidate>
+      <div class="field scenario-field"><label for="scenario">Scenario</label><select id="scenario" aria-describedby="scenario-description"></select></div>
+      <div class="field"><label for="kerf">Kerf allowance (mm)</label><input id="kerf" type="number" min="0" max="50" step="1" inputmode="numeric" required aria-describedby="model-note field-error"></div>
+      <button class="primary" id="apply" type="submit">Apply allowance</button>
+      <p id="scenario-description" class="scenario-description"></p>
+      <p id="field-error" class="field-error" hidden></p>
+    </form>
+    <p class="model-note" id="model-note">Planning model only. It reserves the allowance once per placed piece, including the last one. It is not a cutting diagram or operating instruction.</p>
+    <p id="live-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div id="failure" role="alert" hidden></div>
+    <section aria-labelledby="comparison-title">
+      <div class="section-head comparison-head"><h3 id="comparison-title">Compare plans</h3><span>Same jobs · same allowance</span></div>
+      <div id="comparison" class="comparison"></div>
+    </section>
+    <section class="placement" aria-labelledby="placement-title">
+      <div class="section-head placement-head">
+        <h3 id="placement-title">Placement plan</h3>
+        <fieldset class="switch"><legend class="visually-hidden">Plan to inspect</legend>
+          <label><input name="plan" type="radio" value="optimized" checked><span>Reuse first</span></label>
+          <label><input name="plan" type="radio" value="baseline"><span>New stock only</span></label>
+        </fieldset>
+      </div>
+      <p id="plan-intro" class="plan-intro"></p>
+      <div id="conflicts"></div>
+      <ul class="legend" aria-label="Diagram legend">
+        <li><i class="reuse"></i>Piece from offcut</li><li><i class="stock"></i>Piece from new stock</li><li><i class="allowance"></i>Allowance</li><li><i class="remainder"></i>Remaining length</li>
+      </ul>
+      <div id="boards"></div>
+    </section>
+    <details id="inputs" class="inputs"><summary>Material &amp; jobs</summary><div id="input-content"></div></details>
+    <details class="inputs custom" id="custom-scenario">
+      <summary>Custom scenario</summary>
+      <p id="import-help">Choose a JSON file up to 64 KiB. It stays in this browser tab and is not saved or uploaded. Use material and job labels, not personal data.</p>
+      <div class="import-actions">
+        <div class="field"><label for="scenario-file">Upload JSON file</label><input id="scenario-file" type="file" accept=".json,application/json" aria-describedby="import-help import-message"></div>
+        <button id="download-scenario" type="button" class="secondary">Download current JSON</button>
+      </div>
+      <p id="import-message" role="status" aria-live="polite"></p>
+    </details>
+  </section>
+</main>
+<footer class="wrap footer"><p>Offcut Relay · AI-authored private prototype</p><p>Built-in examples are synthetic. Length comparisons are not environmental estimates.</p></footer>
+</body>
+</html>

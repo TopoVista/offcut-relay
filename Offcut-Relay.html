@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Plan which makerspace offcuts can cover a dimensioned job before opening new stock.">
+<title>Offcut Relay · Material Planner</title>
+<style>
+:root{color-scheme:light;--paper:#f5f3ea;--panel:#fffdf6;--ink:#192c25;--muted:#526158;--line:#c9cbbd;--green:#234a36;--lite:#dce7d0;--rust:#a43720;--stock:#edb08f;--error:#752812;--warning:#f8dfd2;--mono:ui-monospace,Consolas,monospace;--sp:1rem}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.52 system-ui,sans-serif}
+[hidden]{display:none!important}
+a{color:var(--green);text-underline-offset:.22em}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #b04428;outline-offset:4px}
+.skip{position:absolute;top:-7rem;left:1rem;padding:.75rem 1rem;background:white;z-index:10}
+.skip:focus{top:1rem}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.wrap{width:min(70rem,calc(100% - 3rem));margin-inline:auto}
+.top{border-bottom:1px solid var(--line)}
+.top-inner{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.brand{display:inline-flex;align-items:center;gap:.5rem;font-weight:850;text-decoration:none;letter-spacing:-.025em;font-size:1.125rem}
+.brand svg{flex:none}
+.project-state{font:600 .7rem/1.25 var(--mono);text-transform:uppercase;letter-spacing:.08em;text-align:right;color:var(--muted)}
+.project-state span{margin-inline:.32rem}
+.intro{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:2rem;padding:clamp(2.25rem,5.9vw,4.75rem) 0 clamp(2rem,4vw,3.3rem)}
+h1,h2,h3,h4,p{margin:0}
+h1{font:900 clamp(4rem,8.6vw,7.4rem)/.88 system-ui,sans-serif;letter-spacing:-.04em}
+h1 span{color:var(--rust)}
+.intro-copy p{margin-top:1.45rem;max-width:37ch;color:var(--muted);font-size:1.06rem}
+.diagram{background:#193d30;color:#fff;border-radius:2px;display:grid;place-items:center;overflow:hidden}
+.diagram svg{display:block;width:min(100%,27rem);font:600 9px var(--mono);letter-spacing:1.1px}
+.workspace{border-top:2px solid var(--ink);padding-top:1.1rem;scroll-margin-top:1rem}
+.section-head{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;margin-bottom:.8rem}
+.section-head h2{font-size:1.65rem;line-height:1.2;letter-spacing:-.03em}
+.section-head h3{font-size:1.31rem;line-height:1.2;letter-spacing:-.023em}
+.section-head a,.section-head>span{color:var(--muted);font-size:.85rem}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(9rem,11rem) auto;gap:.65rem 1rem;align-items:end;padding:1rem 1.1rem;background:#eaeade;border:1px solid var(--line)}
+.field{min-width:0}
+.field label{display:block;font-weight:700;font-size:.8rem;margin-bottom:.32rem}
+.field select,.field input{width:100%;background:var(--panel);border:1px solid #828e7e;border-radius:3px;height:2.65rem;padding:.5rem .6rem}
+.field select{cursor:pointer}
+.field input[aria-invalid="true"]{border-color:#a43720}
+.primary{background:var(--green);color:white;font-weight:750;font-size:.88rem;min-height:2.65rem;padding:.5rem .85rem;border:1px solid var(--green);border-radius:3px;cursor:pointer}
+.primary:hover{background:#183a2a}
+.scenario-description,.field-error{grid-column:1/-1;font-size:.86rem}
+.scenario-description,.model-note,.plan-intro{color:var(--muted)}
+.field-error{color:var(--error);font-weight:650}
+.model-note{font-size:.82rem;margin:.65rem 0 1.75rem}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:.65rem 1rem}
+.plan-summary{background:var(--panel);border:1px solid var(--line);padding:.93rem 1rem}
+.plan-summary.recommended{background:var(--lite);border-color:#9cae90}
+.plan-summary h4{font-size:.9rem;margin-bottom:.25rem}
+.plan-summary .metric{display:flex;gap:.45rem;align-items:baseline;font:750 1.65rem/1.25 var(--mono)}
+.plan-summary .metric span{font:600 .87rem/1.5 system-ui,sans-serif}
+.plan-summary p{font-size:.84rem;color:var(--muted);margin-top:.27rem}
+.plan-summary .blocked{font:750 1.15rem/1.4 system-ui,sans-serif;color:var(--error)}
+.difference{grid-column:1/-1;font-size:.88rem;padding:.55rem .8rem;background:#e6edda;border:1px solid #a9b79d}
+.difference.caution{background:#efece0;border-color:var(--line)}
+.placement{padding-top:1.65rem}
+.placement-head{align-items:center}
+.switch{display:flex;gap:0;border:1px solid #839087;border-radius:3px;padding:2px;margin:0;min-width:0;background:var(--panel)}
+.switch label{position:relative}
+.switch input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.switch span{display:block;padding:.42rem .65rem;font-size:.82rem;line-height:1.25;font-weight:700;border-radius:2px}
+.switch input:checked+span{background:var(--green);color:white}
+.switch input:not(:checked):hover+span{background:#e6ebdf}
+.switch input:focus-visible+span{outline:3px solid var(--rust);outline-offset:2px}
+.plan-intro,.legend{font-size:.84rem}
+.legend{display:flex;flex-wrap:wrap;gap:.38rem 1rem;list-style:none;padding:0;margin:.75rem 0;color:var(--muted)}
+.legend li{display:flex;align-items:center;gap:.36rem}
+.legend i{width:.9rem;height:.66rem;border:1px solid #758378;display:inline-block}
+.reuse,.segment.reuse{background:#acc78d}
+.stock,.segment.stock{background:var(--stock)}
+.allowance,.segment.allowance{background:#253f33}
+.remainder,.segment.remainder{background:repeating-linear-gradient(135deg,#fffdf6 0 5px,#d1d8ce 5px 6px)}
+.notice{border:1px solid #ae7158;background:var(--warning);color:var(--error);padding:.8rem .95rem;margin:.7rem 0}
+.notice h4{font-size:.97rem}
+.notice p,.notice ul{font-size:.86rem}
+.notice ul{padding-inline-start:1.15rem;margin:.4rem 0 0}
+.empty-note{border:1px dashed var(--line);padding:1rem;color:var(--muted);font-size:.9rem}
+.board{display:grid;grid-template-columns:minmax(10rem,13rem) minmax(0,1fr);gap:.65rem 1rem;padding:1rem;background:var(--panel);border:1px solid var(--line);margin-block:.5rem}
+.board-title{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem;margin-bottom:.2rem}
+.board-title h4{font:750 .95rem/1.15 var(--mono);overflow-wrap:anywhere}
+.board-meta{font-size:.85rem;color:var(--muted);text-transform:none}
+.tag{border:1px solid #91a384;background:#e5eedc;color:#234a36;padding:.08rem .38rem;font:700 .65rem/1.4 var(--mono);text-transform:uppercase}
+.tag.new{border-color:#bc8066;background:#f5dfd0;color:#71341d}
+.board-content{min-width:0}
+.track{display:flex;align-items:stretch;overflow:hidden;border:1px solid #68796d;height:1.42rem}
+.segment{box-shadow:inset -1px 0 #526c5d;min-width:0}
+.segment:last-child{box-shadow:none}
+.pieces{display:flex;flex-wrap:wrap;gap:.22rem .7rem;list-style:none;margin:.35rem 0 0;padding:0}
+.pieces li{font:600 .73rem/1.45 var(--mono);overflow-wrap:anywhere}
+.tally{font-size:.76rem;color:var(--muted);margin-top:.2rem}
+.inputs{margin-top:1.4rem;border-block:1px solid var(--line);padding:.85rem .1rem;scroll-margin-top:1rem}
+.inputs summary{font-weight:750;cursor:pointer;min-height:2rem}
+.input-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;padding-top:.65rem}
+.input-grid h4{font-size:.91rem}
+.input-grid ul{margin:.35rem 0 0;padding-inline-start:1.2rem;color:var(--muted);font-size:.86rem}
+.footer{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:1.2rem 0 2rem;color:var(--muted);font-size:.78rem}
+@media(max-width:720px){
+ .wrap{width:min(100% - 1.6rem, 70rem)}.intro{grid-template-columns:1fr;gap:1.25rem}.diagram{max-width:32rem}.controls{grid-template-columns:1fr auto;padding:.85rem .7rem;gap:.65rem}.scenario-field{grid-column:1/-1}.input-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){
+ .top-inner{min-height:58px}.brand{font-size:1rem}.project-state{font-size:.6rem;max-width:11ch}.project-state span{display:none}.intro{padding-top:2rem}.intro-copy p{font-size:.97rem}.section-head{gap:.5rem}.section-head h2{font-size:1.38rem}.section-head a,.section-head>span{font-size:.75rem;text-align:right}.comparison{gap:.4rem}.plan-summary{padding:.72rem .55rem}.plan-summary h4{font-size:.84rem}.plan-summary .metric{font-size:1.28rem}.plan-summary .metric span,.plan-summary p{font-size:.75rem}.plan-summary .blocked{font-size:.93rem}.placement-head{align-items:flex-start;flex-direction:column}.switch span{padding:.61rem .65rem}.board{grid-template-columns:1fr;padding:.75rem}.input-grid,.footer{grid-template-columns:1fr}.footer{display:grid}
+}
+@media(max-width:350px){h1{font-size:3.4rem}.controls{grid-template-columns:minmax(0,1fr)}.primary{width:100%}.comparison{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.custom{margin-top:.7rem}
+.custom>p{font-size:.85rem;color:var(--muted);max-width:66ch}
+.custom>.field-error{color:var(--error)}
+.import-actions{display:flex;align-items:end;gap:.65rem 1rem;flex-wrap:wrap;margin:.75rem 0 .35rem}
+.import-actions .field{max-width:100%}
+.import-actions input[type="file"]{width:min(100%,24rem);height:auto;min-height:2.65rem}
+.secondary{font-size:.88rem;font-weight:750;color:var(--green);min-height:2.65rem;padding:.5rem .85rem;border:1px solid #657c68;background:var(--panel);border-radius:3px;cursor:pointer}
+.secondary:hover{background:var(--lite)}
+
+</style>
+<script type="module">
+/**
+ * Offcut Relay — dependency-free planning engine.
+ * Original AI-authored prototype. Dimension-only planning, not shop operation.
+ */
+
+const DEFAULT_MAX_NODES = 50_000;
+const MAX_PIECES = 36;
+const MAX_OFFCUTS = 32;
+const MAX_MATERIALS = 8;
+const MAX_LENGTH_MM = 1_000_000;
+const MAX_KERF_MM = 1000;
+const orderText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+
+const campus = {
+  id: 'campus-repair',
+  title: 'Campus repair day',
+  description: 'The makerspace needs rails, braces, and shelf supports. Five compatible offcuts are available on the rack.',
+  kerfMm: 3,
+  stock: [{ material: 'Pine 38 × 19', lengthMm: 2400 }],
+  offcuts: [
+    { id: 'P-12', material: 'Pine 38 × 19', lengthMm: 1220 },
+    { id: 'P-10', material: 'Pine 38 × 19', lengthMm: 1060 },
+    { id: 'P-09', material: 'Pine 38 × 19', lengthMm: 920 },
+    { id: 'P-08', material: 'Pine 38 × 19', lengthMm: 850 },
+    { id: 'P-04', material: 'Pine 38 × 19', lengthMm: 410 },
+  ],
+  requests: [
+    { id: 'Long rail', material: 'Pine 38 × 19', lengthMm: 1180, quantity: 1 },
+    { id: 'Short rail', material: 'Pine 38 × 19', lengthMm: 1040, quantity: 1 },
+    { id: 'Crossbar', material: 'Pine 38 × 19', lengthMm: 890, quantity: 1 },
+    { id: 'Brace', material: 'Pine 38 × 19', lengthMm: 790, quantity: 2 },
+    { id: 'Support', material: 'Pine 38 × 19', lengthMm: 390, quantity: 2 },
+  ],
+};
+
+const mixed = {
+  id: 'mixed-material',
+  title: 'Mixed-material refresh',
+  description: 'Pine support rails and birch display pieces must be packed separately, even if a different material appears to fit.',
+  kerfMm: 3,
+  stock: [{ material: 'Pine 38 × 19', lengthMm: 2400 }, { material: 'Birch 40 × 18', lengthMm: 1800 }],
+  offcuts: [
+    { id: 'P-17', material: 'Pine 38 × 19', lengthMm: 1180 },
+    { id: 'P-18', material: 'Pine 38 × 19', lengthMm: 790 },
+    { id: 'B-07', material: 'Birch 40 × 18', lengthMm: 710 },
+    { id: 'B-11', material: 'Birch 40 × 18', lengthMm: 460 },
+  ],
+  requests: [
+    { id: 'Pine rail', material: 'Pine 38 × 19', lengthMm: 1160, quantity: 1 },
+    { id: 'Pine support', material: 'Pine 38 × 19', lengthMm: 750, quantity: 2 },
+    { id: 'Birch edge', material: 'Birch 40 × 18', lengthMm: 700, quantity: 1 },
+    { id: 'Birch trim', material: 'Birch 40 × 18', lengthMm: 450, quantity: 2 },
+  ],
+};
+
+const boundary = {
+  id: 'kerf-boundary',
+  title: 'The 3 mm decision',
+  description: 'Two 498 mm pieces may look as if they fit on a 1,000 mm offcut. At 3 mm per piece they need 1,002 mm.',
+  kerfMm: 3,
+  stock: [{ material: 'Pine 38 × 19', lengthMm: 1000 }],
+  offcuts: [{ id: 'P-10', material: 'Pine 38 × 19', lengthMm: 1000 }],
+  requests: [{ id: 'Shelf slat', material: 'Pine 38 × 19', lengthMm: 498, quantity: 2 }],
+};
+
+const blocked = {
+  id: 'material-shortage',
+  title: 'No compatible fit',
+  description: 'A 1,600 mm oak request cannot use a long pine offcut. The compatible oak stock and oak offcut are both shorter.',
+  kerfMm: 3,
+  stock: [{ material: 'Oak 45 × 20', lengthMm: 1400 }, { material: 'Pine 38 × 19', lengthMm: 2400 }],
+  offcuts: [
+    { id: 'O-08', material: 'Oak 45 × 20', lengthMm: 820 },
+    { id: 'P-19', material: 'Pine 38 × 19', lengthMm: 1920 },
+  ],
+  requests: [
+    { id: 'Oak rail', material: 'Oak 45 × 20', lengthMm: 1600, quantity: 1 },
+    { id: 'Oak trim', material: 'Oak 45 × 20', lengthMm: 680, quantity: 1 },
+  ],
+};
+
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+const SCENARIOS = deepFreeze([campus, mixed, boundary, blocked]);
+const DEFAULT_SCENARIO = SCENARIOS[0];
+
+function whole(value, name, min, max) {
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new RangeError(`${name} must be a whole number from ${min} to ${max}.`);
+  }
+  return value;
+}
+function nonempty(value, name) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new TypeError(`${name} must be a nonempty string.`);
+  }
+  if (value.length > 100) throw new RangeError(`${name} is longer than 100 characters.`);
+  return value.trim();
+}
+function list(value, name, max) {
+  if (!Array.isArray(value)) throw new TypeError(`${name} must be an array.`);
+  if (value.length > max) throw new RangeError(`${name} can contain at most ${max} entries.`);
+  return value;
+}
+function unique(values, name) {
+  if (new Set(values).size !== values.length) throw new RangeError(`${name} must be unique.`);
+}
+function entry(value, name) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError(`${name} must be an object.`);
+  }
+  return value;
+}
+
+function normalizeScenario(input) {
+  entry(input, 'scenario');
+  const kerfMm = whole(input.kerfMm, 'kerfMm', 0, MAX_KERF_MM);
+  const stock = Array.from(list(input.stock, 'stock', MAX_MATERIALS), (row, i) => {
+    const n = `stock[${i}]`;
+    entry(row, n);
+    return {
+      material: nonempty(row.material, `${n}.material`),
+      lengthMm: whole(row.lengthMm, `${n}.lengthMm`, 1, MAX_LENGTH_MM),
+    };
+  });
+  unique(stock.map(b => b.material), 'stock materials');
+  const offcuts = Array.from(list(input.offcuts, 'offcuts', MAX_OFFCUTS), (row, i) => {
+    const n = `offcuts[${i}]`;
+    entry(row, n);
+    return {
+      id: nonempty(row.id, `${n}.id`),
+      material: nonempty(row.material, `${n}.material`),
+      lengthMm: whole(row.lengthMm, `${n}.lengthMm`, 1, MAX_LENGTH_MM),
+    };
+  });
+  unique(offcuts.map(b => b.id), 'offcut IDs');
+  const requests = Array.from(list(input.requests, 'requests', MAX_PIECES), (row, i) => {
+    const n = `requests[${i}]`;
+    entry(row, n);
+    return {
+      id: nonempty(row.id, `${n}.id`),
+      material: nonempty(row.material, `${n}.material`),
+      lengthMm: whole(row.lengthMm, `${n}.lengthMm`, 1, MAX_LENGTH_MM),
+      quantity: whole(row.quantity, `${n}.quantity`, 1, MAX_PIECES),
+    };
+  });
+  unique(requests.map(r => r.id), 'request IDs');
+  if (requests.reduce((n, r) => n + r.quantity, 0) > MAX_PIECES) {
+    throw new RangeError(`Expanded requests can contain at most ${MAX_PIECES} pieces.`);
+  }
+  const materials = new Set([...stock, ...offcuts, ...requests].map(row => row.material));
+  if (materials.size > MAX_MATERIALS) {
+    throw new RangeError(`At most ${MAX_MATERIALS} different materials are supported.`);
+  }
+  return {
+    id: input.id === undefined ? 'custom' : nonempty(input.id, 'scenario.id'),
+    title: input.title === undefined ? 'Custom scenario' : nonempty(input.title, 'scenario.title'),
+    description: typeof input.description === 'string' ? input.description.slice(0, 1500) : '',
+    kerfMm, stock, offcuts, requests,
+  };
+}
+
+function expandRequests(requests) {
+  return requests.flatMap(({ id, material, lengthMm, quantity }) =>
+    Array.from({ length: quantity }, (_, i) => ({
+      id: `${id}#${i + 1}`,
+      requestId: id,
+      material,
+      lengthMm,
+    })));
+}
+
+function makeBoard(row, source) {
+  return { ...row, source, remainingMm: row.lengthMm, pieces: [] };
+}
+
+function copyUsedBoards(boards, kerf) {
+  return boards.filter(b => b.pieces.length > 0).map(b => ({
+    ...b,
+    pieces: [...b.pieces],
+    kerfMm: kerf * b.pieces.length,
+  }));
+}
+
+function put(board, item, kerf) {
+  board.remainingMm -= item.lengthMm + kerf;
+  board.pieces.push(item);
+}
+function undo(board, item, kerf) {
+  board.pieces.pop();
+  board.remainingMm += item.lengthMm + kerf;
+}
+
+function stockIds(material, reserved, count) {
+  const ids = [];
+  for (let serial = 1; ids.length < count; serial++) {
+    const id = `Stock · ${material} · ${serial}`;
+    if (!reserved.has(id)) ids.push(id);
+  }
+  return ids;
+}
+
+function score(boards) {
+  let stock = 0;
+  let reused = 0;
+  let offcuts = 0;
+  for (const b of boards) {
+    if (!b.pieces.length) continue;
+    if (b.source === 'stock') stock++;
+    else {
+      offcuts++;
+      for (const p of b.pieces) reused += p.lengthMm;
+    }
+  }
+  return [stock, -reused, offcuts];
+}
+function better(a, b) {
+  if (!b) return true;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return a[i] < b[i];
+  }
+  return false;
+}
+
+function solveMaterial(items, available, stock, idList, kerf, search) {
+  const offcuts = [...available].sort((a, b) => a.lengthMm - b.lengthMm || orderText(a.id, b.id));
+  const makeOffcuts = () => offcuts.map(row => makeBoard(row, 'offcut'));
+  const makeStock = index => makeBoard({ material: stock.material, lengthMm: stock.lengthMm, id: idList[index] }, 'stock');
+  const inStock = item => stock && stock.lengthMm >= item.lengthMm + kerf;
+  const remainingDemand = Array(items.length + 1).fill(0);
+  for (let i = items.length - 1; i >= 0; --i) {
+    remainingDemand[i] = remainingDemand[i + 1] + items[i].lengthMm + kerf;
+  }
+
+  // Safe anytime incumbent: this can fail only when stock is missing or too short.
+  const greedy = makeOffcuts();
+  const greedyUnplaced = [];
+  let stockCount = 0;
+  for (const item of items) {
+    const need = item.lengthMm + kerf;
+    const fitting = greedy.filter(b => b.remainingMm >= need)
+      .sort((a, b) => orderText(a.source, b.source) || a.remainingMm - b.remainingMm);
+    if (fitting.length) put(fitting[0], item, kerf);
+    else if (inStock(item)) {
+      const next = makeStock(stockCount++);
+      put(next, item, kerf);
+      greedy.push(next);
+    } else greedyUnplaced.push(item);
+  }
+  let bestBoards = greedyUnplaced.length ? null : copyUsedBoards(greedy, kerf);
+  let bestScore = bestBoards ? score(bestBoards) : null;
+
+  // Trivial instance proofs do not require nodes. With no compatible material
+  // large enough for a piece, no complete assignment exists.
+  const maxOffcut = offcuts.reduce((max, b) => Math.max(max, b.lengthMm), 0);
+  if (items.some(item => item.lengthMm + kerf > Math.max(maxOffcut, stock?.lengthMm ?? 0))) {
+    return { boards: copyUsedBoards(greedy, kerf), unplaced: greedyUnplaced, exact: true };
+  }
+  const boards = makeOffcuts();
+  let interrupted = false;
+  function visit(i, currentStock) {
+    if (search.visited >= search.maxNodes) {
+      interrupted = true;
+      return;
+    }
+    search.visited++;
+    if (i === items.length) {
+      const candidate = score(boards);
+      if (better(candidate, bestScore)) {
+        bestScore = candidate;
+        bestBoards = copyUsedBoards(boards, kerf);
+      }
+      return;
+    }
+
+    const free = boards.reduce((value, board) => value + board.remainingMm, 0);
+    const shortage = Math.max(0, remainingDemand[i] - free);
+    if (shortage > 0 && !stock) return;
+    const additional = shortage === 0 ? 0 : Math.ceil(shortage / stock.lengthMm);
+    if (bestScore && currentStock + additional > bestScore[0]) return;
+
+    const item = items[i];
+    const need = item.lengthMm + kerf;
+    const equivalent = new Set();
+    const binOrder = boards.filter(b => b.remainingMm >= need)
+      .sort((a, b) => orderText(a.source, b.source) || a.remainingMm - b.remainingMm);
+    for (const board of binOrder) {
+      // Swapping future placement between equal source/capacity/usage bins
+      // cannot change any of the three objective values or future fit.
+      const key = `${board.source}:${board.remainingMm}:${Boolean(board.pieces.length)}`;
+      if (equivalent.has(key)) continue;
+      equivalent.add(key);
+      put(board, item, kerf);
+      visit(i + 1, currentStock);
+      undo(board, item, kerf);
+      if (interrupted) return;
+    }
+    if (inStock(item) && (!bestScore || currentStock < bestScore[0])) {
+      const next = makeStock(currentStock);
+      put(next, item, kerf);
+      boards.push(next);
+      visit(i + 1, currentStock + 1);
+      boards.pop();
+    }
+  }
+  visit(0, 0);
+
+  return {
+    boards: bestBoards ?? copyUsedBoards(greedy, kerf),
+    unplaced: bestBoards ? [] : greedyUnplaced,
+    exact: !interrupted,
+  };
+}
+
+function computePlan(scenario, items, permitOffcuts, maxNodes) {
+  const search = { maxNodes, visited: 0 };
+  const materials = new Map();
+  for (const item of items) {
+    if (!materials.has(item.material)) materials.set(item.material, []);
+    materials.get(item.material).push(item);
+  }
+  const stockByMaterial = new Map(scenario.stock.map(row => [row.material, row]));
+  const reservedIds = new Set(scenario.offcuts.map(b => b.id));
+  const groups = [...materials.keys()].sort(orderText);
+  const boards = [];
+  const unplaced = [];
+  let exact = true;
+  let provenInfeasible = false;
+  for (const material of groups) {
+    const group = [...materials.get(material)]
+      .sort((a, b) => b.lengthMm - a.lengthMm || orderText(a.id, b.id));
+    const available = permitOffcuts ? scenario.offcuts.filter(b => b.material === material) : [];
+    const result = solveMaterial(
+      group, available, stockByMaterial.get(material),
+      stockIds(material, reservedIds, group.length), scenario.kerfMm, search,
+    );
+    boards.push(...result.boards);
+    unplaced.push(...result.unplaced);
+    exact &&= result.exact;
+    provenInfeasible ||= result.exact && result.unplaced.length > 0;
+  }
+  const stock = boards.filter(b => b.source === 'stock');
+  const offcuts = boards.filter(b => b.source === 'offcut');
+  return {
+    boards,
+    newBoards: stock.length,
+    newStockMm: stock.reduce((n, b) => n + b.lengthMm, 0),
+    offcutsUsed: offcuts.length,
+    offcutPieceMm: offcuts.reduce((n, b) => n + b.pieces.reduce((m, p) => m + p.lengthMm, 0), 0),
+    kerfMm: boards.reduce((n, b) => n + b.kerfMm, 0),
+    remainderMm: boards.reduce((n, b) => n + b.remainingMm, 0),
+    exact: exact || provenInfeasible,
+    visitedNodes: search.visited,
+    feasible: unplaced.length === 0,
+    unplaced,
+  };
+}
+
+/**
+ * Objective (in order): fewest new boards, most requested millimeters from
+ * offcuts, fewest offcuts touched. Stock is an unlimited single length per
+ * material. Each placed piece is charged its length plus one kerf allowance.
+ * 'exact' means the soundly pruned search completed or infeasibility was proved.
+ * When a bound stops the work, any returned complete plan is only a witness.
+ */
+function planScenario(input = DEFAULT_SCENARIO, { maxNodes = DEFAULT_MAX_NODES } = {}) {
+  whole(maxNodes, 'maxNodes', 0, 250_000);
+  const scenario = normalizeScenario(input);
+  const items = expandRequests(scenario.requests);
+  const baseline = computePlan(scenario, items, false, maxNodes);
+  const optimized = computePlan(scenario, items, true, maxNodes);
+  // The stock-only assignment is also a valid mixed-source assignment. Reuse
+  // it as an incumbent when bounded search did not reach an equally good plan.
+  const baselineScore = score(baseline.boards);
+  if (baseline.feasible && (!optimized.feasible || better(baselineScore, score(optimized.boards)))) {
+    Object.assign(optimized, baseline, {
+      boards: baseline.boards.map(board => ({ ...board, pieces: [...board.pieces] })),
+      exact: optimized.exact,
+      visitedNodes: optimized.visitedNodes,
+    });
+  }
+  const savings = baseline.feasible && optimized.feasible ? {
+    newBoards: baseline.newBoards - optimized.newBoards,
+    newStockMm: baseline.newStockMm - optimized.newStockMm,
+  } : null;
+  return { scenario, baseline, optimized, savings, items };
+}
+
+
+const $ = (id) => document.getElementById(id);
+const selector = $('scenario');
+const allowance = $('kerf');
+const number = new Intl.NumberFormat('en');
+const mm = (n) => `${number.format(n)} mm`;
+const count = (n, noun) => `${number.format(n)} ${noun}${n === 1 ? '' : 's'}`;
+const material = (name) => String(name).replace(/[-_]/g, ' ');
+const node = (tag, text, cls) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+const state = { plan: 'optimized', scenario: null, result: null, imported: null };
+const CUSTOM_ID = 'offcut-relay-local-import';
+let importVersion = 0;
+const plans = { optimized: 'Reuse first', baseline: 'New stock only' };
+
+function status(plan) {
+  if (plan.feasible) return plan.exact ? 'Complete · verified best in model' : 'Complete · best found within search limit';
+  return plan.exact ? 'No complete fit' : 'Full fit not found within search limit';
+}
+
+function summary(key, plan) {
+  const card = node('article', undefined, `plan-summary ${key === 'optimized' ? 'recommended' : ''}`);
+  card.append(node('h4', plans[key]));
+  if (plan.feasible) {
+    const metric = node('div', number.format(plan.newBoards), 'metric');
+    metric.append(node('span', `new board${plan.newBoards === 1 ? '' : 's'}`));
+    card.append(metric, node('p', `${mm(plan.newStockMm)} new stock${key === 'optimized' ? ` · ${count(plan.offcutsUsed, 'offcut')} used` : ''}`));
+  } else card.append(node('p', status(plan), 'blocked'));
+  return card;
+}
+
+function renderComparison() {
+  const { optimized, baseline, savings } = state.result;
+  const row = $('comparison');
+  row.replaceChildren(summary('optimized', optimized), summary('baseline', baseline));
+  const exact = optimized.exact && baseline.exact;
+  let words;
+  if (!savings) words = 'No comparable savings: both plans need a complete fit before savings can be reported.';
+  else if (savings.newStockMm > 0 || savings.newBoards > 0) {
+    const changes = [];
+    if (savings.newStockMm > 0) changes.push(`${mm(savings.newStockMm)} less new stock`);
+    if (savings.newStockMm < 0) changes.push(`${mm(-savings.newStockMm)} more new stock`);
+    if (savings.newBoards > 0) changes.push(`${count(savings.newBoards, 'fewer new board')}`);
+    words = `${changes.join(' · ')}${exact ? '' : ' in the best plans found'}.`;
+  } else if (savings.newStockMm < 0 || savings.newBoards < 0) words = 'The current reuse plan does not reduce new stock in this comparison.';
+  else words = 'Same new stock in both plans.';
+  row.append(node('p', words, `difference${!savings ? ' caution' : ''}`));
+}
+
+function segment(length, total, kind) {
+  const el = node('span', undefined, `segment ${kind}`);
+  el.style.flexBasis = `${100 * length / total}%`;
+  return el;
+}
+
+function renderBoard(board) {
+  const article = node('article', undefined, 'board');
+  const labels = node('div');
+  const heading = node('div', undefined, 'board-title');
+  const reused = board.source === 'offcut';
+  heading.append(node('h4', board.id), node('span', reused ? 'Offcut' : 'New stock', `tag${reused ? '' : ' new'}`));
+  labels.append(heading, node('p', `${material(board.material)} · ${mm(board.lengthMm)}`, 'board-meta'));
+
+  const content = node('div', undefined, 'board-content');
+  const track = node('div', undefined, 'track');
+  track.setAttribute('aria-hidden', 'true');
+  const list = node('ul', undefined, 'pieces');
+  list.setAttribute('aria-label', 'Placed pieces');
+  for (const piece of board.pieces) {
+    track.append(segment(piece.lengthMm, board.lengthMm, reused ? 'reuse' : 'stock'));
+    list.append(node('li', `${piece.id}: ${mm(piece.lengthMm)}`));
+  }
+  if (board.kerfMm) track.append(segment(board.kerfMm, board.lengthMm, 'allowance'));
+  if (board.remainingMm) track.append(segment(board.remainingMm, board.lengthMm, 'remainder'));
+  content.append(track, list, node('p', `${mm(board.kerfMm)} allowance · ${mm(board.remainingMm)} remaining`, 'tally'));
+  article.append(labels, content);
+  return article;
+}
+
+function renderPlan() {
+  const plan = state.result[state.plan];
+  const intro = $('plan-intro');
+  const conflicts = $('conflicts');
+  const boards = $('boards');
+  const fallback = state.plan === 'optimized' && plan.newBoards > 0;
+  intro.textContent = `${status(plan)} · ${count(plan.boards.length, 'board')}${fallback ? ` · ${count(plan.newBoards, 'fallback board')} from new stock` : ''}`;
+  conflicts.replaceChildren();
+  if (plan.unplaced.length || !plan.feasible) {
+    const box = node('div', undefined, 'notice');
+    box.append(node('h4', plan.unplaced.length ? `${count(plan.unplaced.length, 'piece')} not placed` : 'No complete placement'));
+    box.append(node('p', plan.exact ? 'Available lengths and matching materials do not cover the full job at this allowance.' : 'The search limit was reached; a complete fit may still exist.'));
+    const list = node('ul');
+    for (const piece of plan.unplaced) list.append(node('li', `${piece.id} · ${material(piece.material)} · ${mm(piece.lengthMm)}`));
+    if (list.children.length) box.append(list);
+    conflicts.append(box);
+  }
+  const placements = plan.boards.map(renderBoard);
+  boards.replaceChildren(...(placements.length ? placements : [node('p', 'No material boards are allocated in this plan.', 'empty-note')]));
+}
+
+function renderInputs(scenario) {
+  const grid = node('div', undefined, 'input-grid');
+  const groups = [
+    ['Offcut inventory', scenario.offcuts.map((x) => `${x.id} · ${material(x.material)} · ${mm(x.lengthMm)}`)],
+    ['New stock sizes', scenario.stock.map((x) => `${material(x.material)} · ${mm(x.lengthMm)}`)],
+    ['Job requests', scenario.requests.map((x) => `${x.id} · ${x.quantity} × ${mm(x.lengthMm)} · ${material(x.material)}`)],
+  ];
+  for (const [label, rows] of groups) {
+    const group = node('section');
+    const ul = node('ul');
+    for (const row of rows.length ? rows : ['None in this scenario.']) ul.append(node('li', row));
+    group.append(node('h4', label), ul);
+    grid.append(group);
+  }
+  $('input-content').replaceChildren(grid);
+}
+
+function update() {
+  const value = allowance.valueAsNumber;
+  const error = $('field-error');
+  if (!Number.isInteger(value) || value < 0 || value > 50) {
+    error.textContent = 'Enter a whole number from 0 to 50 mm.';
+    error.hidden = false;
+    allowance.setAttribute('aria-invalid', 'true');
+    allowance.focus();
+    return;
+  }
+  error.hidden = true;
+  allowance.removeAttribute('aria-invalid');
+  try {
+    state.result = planScenario({ ...state.scenario, kerfMm: value });
+    renderComparison();
+    renderPlan();
+    renderInputs(state.scenario);
+    $('failure').hidden = true;
+    $('live-status').textContent = `${state.scenario.title}, ${mm(value)} allowance. Reuse first: ${status(state.result.optimized)}.`;
+  } catch (error) {
+    console.error(error);
+    $('failure').className = 'notice';
+    $('failure').textContent = 'The planner could not calculate this scenario. Pick a different sample and try again.';
+    $('failure').hidden = false;
+    ['comparison', 'conflicts', 'boards', 'plan-intro', 'input-content'].forEach((id) => $(id).replaceChildren());
+    state.result = null;
+  }
+}
+
+function selectScenario(id) {
+  state.scenario = (id === CUSTOM_ID ? state.imported : SCENARIOS.find((scenario) => scenario.id === id)) ?? DEFAULT_SCENARIO;
+  selector.value = state.scenario.id;
+  $('data-state').textContent = id === CUSTOM_ID ? 'Local JSON' : 'Sample data';
+  allowance.value = state.scenario.kerfMm;
+  $('scenario-description').textContent = state.scenario.description;
+  update();
+}
+
+for (const scenario of SCENARIOS) {
+  const option = node('option', scenario.title);
+  option.value = scenario.id;
+  selector.append(option);
+}
+selector.addEventListener('change', () => selectScenario(selector.value));
+$('controls').addEventListener('submit', (event) => { event.preventDefault(); update(); });
+document.querySelectorAll('input[name="plan"]').forEach((input) => input.addEventListener('change', () => {
+  state.plan = input.value;
+  if (state.result) {
+    renderPlan();
+    $('live-status').textContent = `${plans[state.plan]} selected. ${status(state.result[state.plan])}.`;
+  }
+}));
+document.querySelector('a[href="#inputs"]').addEventListener('click', () => { $('inputs').open = true; });
+function reportImport(text, error = false) {
+  const message = $('import-message');
+  message.textContent = text;
+  message.classList.toggle('field-error', error);
+  if (error) $('scenario-file').setAttribute('aria-invalid', 'true');
+  else $('scenario-file').removeAttribute('aria-invalid');
+}
+
+$('scenario-file').addEventListener('change', async (event) => {
+  const input = event.target;
+  const version = ++importVersion;
+  const file = input.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 64 * 1024) throw new Error('Choose a JSON file no larger than 64 KiB.');
+    let parsed;
+    try { parsed = JSON.parse(await file.text()); }
+    catch { throw new Error('This file is not valid JSON. Download a sample for the format.'); }
+    if (version !== importVersion) return;
+    const normalized = normalizeScenario(parsed);
+    state.imported = { ...normalized, id: CUSTOM_ID };
+    let option = Array.from(selector.options).find((item) => item.value === CUSTOM_ID);
+    if (!option) {
+      option = node('option');
+      option.value = CUSTOM_ID;
+      selector.append(option);
+    }
+    option.textContent = `Imported: ${state.imported.title}`;
+    selectScenario(CUSTOM_ID);
+    reportImport(`Loaded “${state.imported.title}”. Its plan is shown above.`);
+  } catch (error) {
+    if (version === importVersion) reportImport(error.message, true);
+  } finally {
+    if (version === importVersion) input.value = '';
+  }
+});
+
+$('download-scenario').addEventListener('click', () => {
+  const scenario = state.result?.scenario ?? state.scenario;
+  const { id, title, description, kerfMm, stock, offcuts, requests } = scenario;
+  const blob = new Blob([JSON.stringify({ id, title, description, kerfMm, stock, offcuts, requests }, null, 2) + '\n'], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = node('a');
+  link.href = url;
+  link.download = 'offcut-relay-scenario.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  reportImport('Scenario JSON download started.');
+});
+
+selectScenario(DEFAULT_SCENARIO.id);
+
+</script>
+</head>
+<body>
+<a class="skip" href="#planner">Skip to planner</a>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#page-title" aria-label="Offcut Relay home">
+      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M2 4h20v8H2zm0 10h11v8H2zm13 0h19v8H15zM2 24h25v8H2z"/><path fill="#bc492c" d="M24 4h10v8H24zm5 20h5v8h-5z"/></svg>
+      <span>Offcut Relay</span>
+    </a>
+    <span class="project-state">Private prototype <span aria-hidden="true">/</span> <b id="data-state">Sample data</b></span>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="page-title">
+    <div class="intro-copy">
+      <h1 id="page-title">Use what<br>you have<span>.</span></h1>
+      <p>Match spare material to jobs by length and material. See what reuse covers, where new stock is needed, and what still doesn’t fit.</p>
+    </div>
+    <div class="diagram" aria-hidden="true">
+      <svg viewBox="0 0 430 210" fill="none" preserveAspectRatio="xMidYMid meet">
+        <defs><pattern id="ruler" width="30" height="10" patternUnits="userSpaceOnUse"><path d="M.5 0V10m10-4v4m10-4v4" stroke="#90a39a"/></pattern><pattern id="grain" width="12" height="12" patternUnits="userSpaceOnUse"><path d="m0 12 12-12" stroke="#506b5c" stroke-width="1" opacity=".4"/></pattern></defs>
+        <path d="M33 46h364v126H33z" stroke="#90a39a" opacity=".35"/>
+        <path d="M50 68h330v10H50z" fill="url(#ruler)"/>
+        <path d="M50 85h330v39H50z" fill="url(#grain)" stroke="#90a39a"/>
+        <path d="M50 85h112v39H50zM182 85h88v39h-88z" fill="#bfd6a8" stroke="#e1edda"/>
+        <path d="M287 85h93v39h-93z" fill="#edac8b" stroke="#f2c2a6"/>
+        <path d="M50 138v19m330-19v19M50 148h330m-323-4-7 4 7 4m316-8 7 4-7 4" stroke="#aebeb3"/>
+        <path d="M170 82v46m108-46v46" stroke="#d6ded7" stroke-dasharray="2 3"/>
+        <text x="50" y="60" fill="#cad8ce">ON HAND</text>
+        <text x="50" y="190" fill="#cad8ce">FIT BY LENGTH</text>
+        <text x="380" y="190" fill="#cad8ce" text-anchor="end">SCHEMATIC</text>
+      </svg>
+    </div>
+  </section>
+  <section class="workspace" id="planner" aria-label="Material planner" tabindex="-1">
+    <div class="section-head"><h2>Material planner</h2><a href="#inputs">View inventory and jobs</a></div>
+    <form id="controls" class="controls" novalidate>
+      <div class="field scenario-field"><label for="scenario">Scenario</label><select id="scenario" aria-describedby="scenario-description"></select></div>
+      <div class="field"><label for="kerf">Kerf allowance (mm)</label><input id="kerf" type="number" min="0" max="50" step="1" inputmode="numeric" required aria-describedby="model-note field-error"></div>
+      <button class="primary" id="apply" type="submit">Apply allowance</button>
+      <p id="scenario-description" class="scenario-description"></p>
+      <p id="field-error" class="field-error" hidden></p>
+    </form>
+    <p class="model-note" id="model-note">Planning model only. It reserves the allowance once per placed piece, including the last one. It is not a cutting diagram or operating instruction.</p>
+    <p id="live-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+    <div id="failure" role="alert" hidden></div>
+    <section aria-labelledby="comparison-title">
+      <div class="section-head comparison-head"><h3 id="comparison-title">Compare plans</h3><span>Same jobs · same allowance</span></div>
+      <div id="comparison" class="comparison"></div>
+    </section>
+    <section class="placement" aria-labelledby="placement-title">
+      <div class="section-head placement-head">
+        <h3 id="placement-title">Placement plan</h3>
+        <fieldset class="switch"><legend class="visually-hidden">Plan to inspect</legend>
+          <label><input name="plan" type="radio" value="optimized" checked><span>Reuse first</span></label>
+          <label><input name="plan" type="radio" value="baseline"><span>New stock only</span></label>
+        </fieldset>
+      </div>
+      <p id="plan-intro" class="plan-intro"></p>
+      <div id="conflicts"></div>
+      <ul class="legend" aria-label="Diagram legend">
+        <li><i class="reuse"></i>Piece from offcut</li><li><i class="stock"></i>Piece from new stock</li><li><i class="allowance"></i>Allowance</li><li><i class="remainder"></i>Remaining length</li>
+      </ul>
+      <div id="boards"></div>
+    </section>
+    <details id="inputs" class="inputs"><summary>Material &amp; jobs</summary><div id="input-content"></div></details>
+    <details class="inputs custom" id="custom-scenario">
+      <summary>Custom scenario</summary>
+      <p id="import-help">Choose a JSON file up to 64 KiB. It stays in this browser tab and is not saved or uploaded. Use material and job labels, not personal data.</p>
+      <div class="import-actions">
+        <div class="field"><label for="scenario-file">Upload JSON file</label><input id="scenario-file" type="file" accept=".json,application/json" aria-describedby="import-help import-message"></div>
+        <button id="download-scenario" type="button" class="secondary">Download current JSON</button>
+      </div>
+      <p id="import-message" role="status" aria-live="polite"></p>
+    </details>
+  </section>
+</main>
+<footer class="wrap footer"><p>Offcut Relay · AI-authored private prototype</p><p>Built-in examples are synthetic. Length comparisons are not environmental estimates.</p></footer>
+</body>
+</html>
