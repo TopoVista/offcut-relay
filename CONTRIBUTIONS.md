@@ -1,6 +1,6 @@
 # Contributions and provenance
 
-Offcut Relay is an original, private AI-generated prototype built for evaluation. An AI assistant and its collaborators prepared the matching code, browser interface, tests and documentation. This work is not represented as having been written or independently reviewed by either prospective entrant.
+Offcut Relay is an original AI-generated prototype built for evaluation. An AI assistant and its collaborators prepared the matching code, browser interface, tests and documentation. This work is not represented as having been written or independently reviewed by either prospective entrant.
 
 ## Human involvement log
 

@@ -28,7 +28,7 @@ function summary(key, plan) {
   card.append(node('h4', plans[key]));
   if (plan.feasible) {
     const metric = node('div', number.format(plan.newBoards), 'metric');
-    metric.append(node('span', `new board${plan.newBoards === 1 ? '' : 's'}`));
+    metric.append(node('span', `new board${plan.newBoards === 1 ? '' : 's'} required`));
     card.append(metric, node('p', `${mm(plan.newStockMm)} new stock${key === 'optimized' ? ` · ${count(plan.offcutsUsed, 'offcut')} used` : ''}`));
   } else card.append(node('p', status(plan), 'blocked'));
   return card;
@@ -172,7 +172,16 @@ document.querySelectorAll('input[name="plan"]').forEach((input) => input.addEven
     $('live-status').textContent = `${plans[state.plan]} selected. ${status(state.result[state.plan])}.`;
   }
 }));
-document.querySelector('a[href="#inputs"]').addEventListener('click', () => { $('inputs').open = true; });
+const inventory = $('inputs');
+const openLinkedInventory = () => {
+  if (location.hash === '#inputs') inventory.open = true;
+};
+openLinkedInventory();
+window.addEventListener('hashchange', openLinkedInventory);
+document.querySelector('a[href="#inputs"]').addEventListener('click', () => {
+  inventory.open = true;
+  inventory.querySelector('summary').focus({preventScroll: true});
+});
 function reportImport(text, error = false) {
   const message = $('import-message');
   message.textContent = text;

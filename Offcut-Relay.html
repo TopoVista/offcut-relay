@@ -123,7 +123,7 @@ h1 span{color:var(--rust)}
 <script type="module">
 /**
  * Offcut Relay — dependency-free planning engine.
- * Original AI-authored prototype. Dimension-only planning, not shop operation.
+ * Dimension-only planning, not shop operation.
  */
 
 const DEFAULT_MAX_NODES = 50_000;
@@ -544,7 +544,7 @@ function summary(key, plan) {
   card.append(node('h4', plans[key]));
   if (plan.feasible) {
     const metric = node('div', number.format(plan.newBoards), 'metric');
-    metric.append(node('span', `new board${plan.newBoards === 1 ? '' : 's'}`));
+    metric.append(node('span', `new board${plan.newBoards === 1 ? '' : 's'} required`));
     card.append(metric, node('p', `${mm(plan.newStockMm)} new stock${key === 'optimized' ? ` · ${count(plan.offcutsUsed, 'offcut')} used` : ''}`));
   } else card.append(node('p', status(plan), 'blocked'));
   return card;
@@ -688,7 +688,16 @@ document.querySelectorAll('input[name="plan"]').forEach((input) => input.addEven
     $('live-status').textContent = `${plans[state.plan]} selected. ${status(state.result[state.plan])}.`;
   }
 }));
-document.querySelector('a[href="#inputs"]').addEventListener('click', () => { $('inputs').open = true; });
+const inventory = $('inputs');
+const openLinkedInventory = () => {
+  if (location.hash === '#inputs') inventory.open = true;
+};
+openLinkedInventory();
+window.addEventListener('hashchange', openLinkedInventory);
+document.querySelector('a[href="#inputs"]').addEventListener('click', () => {
+  inventory.open = true;
+  inventory.querySelector('summary').focus({preventScroll: true});
+});
 function reportImport(text, error = false) {
   const message = $('import-message');
   message.textContent = text;
@@ -781,7 +790,7 @@ if (document.documentElement.hasAttribute('data-web-build')) {
       <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="currentColor" d="M2 4h20v8H2zm0 10h11v8H2zm13 0h19v8H15zM2 24h25v8H2z"/><path fill="#bc492c" d="M24 4h10v8H24zm5 20h5v8h-5z"/></svg>
       <span>Offcut Relay</span>
     </a>
-    <span class="project-state">AI-authored prototype <span aria-hidden="true">/</span> <b id="data-state">Sample data</b></span>
+    <span class="project-state"><b id="data-state">Sample data</b></span>
   </div>
 </header>
 <main class="wrap">
@@ -855,6 +864,6 @@ if (document.documentElement.hasAttribute('data-web-build')) {
     </details>
   </section>
 </main>
-<footer class="wrap footer"><p>Offcut Relay · AI-authored prototype</p><p>Built-in examples are synthetic. Length comparisons are not environmental estimates.</p></footer>
+<footer class="wrap footer"><p>Offcut Relay · Material planner</p><p>Built-in examples are synthetic. Length comparisons are not environmental estimates.</p></footer>
 </body>
 </html>

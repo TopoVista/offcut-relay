@@ -1,6 +1,6 @@
 /**
  * Offcut Relay — dependency-free planning engine.
- * Original AI-authored prototype. Dimension-only planning, not shop operation.
+ * Dimension-only planning, not shop operation.
  */
 
 export const DEFAULT_MAX_NODES = 50_000;
